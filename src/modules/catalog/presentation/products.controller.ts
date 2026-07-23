@@ -11,11 +11,8 @@ import {
   Patch,
   Post,
   Query,
-  UploadedFile,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { PaginatedResult } from '@shared/application/pagination';
 import { Role } from '@modules/identity/domain/user';
@@ -24,15 +21,14 @@ import { Auth } from '@modules/identity/presentation/decorators/auth.decorator';
 import { ProductService } from '../application/products/product.service';
 import { ProductView } from '../application/views';
 import {
+  ConfirmImageUploadDto,
   CreateProductDto,
+  RequestImageUploadDto,
   SearchProductsQueryDto,
   SetProductStatusDto,
   UpdateProductDto,
   UpdateProductModifiersDto,
 } from './dtos/product.dto';
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_IMAGE_MIME = /^image\/(png|jpe?g|webp|gif)$/;
 
 @ApiTags('products')
 @Controller('products')
@@ -103,33 +99,32 @@ export class ProductsController {
     await this.products.remove(id);
   }
 
+  @Post(':id/images/upload-url')
+  @Auth(Role.Administrator)
+  @ApiOperation({ summary: 'Obtener URL firmada para subir imagen a GCS' })
+  @ApiBody({ type: RequestImageUploadDto })
+  requestImageUpload(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RequestImageUploadDto,
+  ): Promise<{ path: string; uploadUrl: string }> {
+    return this.products.requestImageUpload({
+      productId: id,
+      originalName: dto.originalName,
+      contentType: dto.contentType,
+    });
+  }
+
   @Post(':id/images')
   @Auth(Role.Administrator)
-  @UseInterceptors(
-    FileInterceptor('file', { limits: { fileSize: MAX_IMAGE_BYTES } }),
-  )
-  @ApiOperation({ summary: 'Agregar imagen a un producto' })
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      properties: { file: { type: 'string', format: 'binary' } },
-    },
-  })
-  addImage(
+  @ApiOperation({ summary: 'Confirmar imagen subida y asociarla al producto' })
+  @ApiBody({ type: ConfirmImageUploadDto })
+  confirmImageUpload(
     @Param('id', ParseUUIDPipe) id: string,
-    @UploadedFile() file?: Express.Multer.File,
+    @Body() dto: ConfirmImageUploadDto,
   ): Promise<ProductView> {
-    if (!file) {
-      throw new BadRequestException('Image file is required');
-    }
-    if (!ALLOWED_IMAGE_MIME.test(file.mimetype)) {
-      throw new BadRequestException('Unsupported image type');
-    }
-    return this.products.addImage({
+    return this.products.confirmImageUpload({
       productId: id,
-      buffer: file.buffer,
-      originalName: file.originalname,
+      path: dto.path,
     });
   }
 

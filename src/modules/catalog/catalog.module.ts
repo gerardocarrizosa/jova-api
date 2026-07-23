@@ -17,7 +17,7 @@ import { ProductOrmEntity } from './infrastructure/persistence/product.orm-entit
 import { TypeOrmCategoryRepository } from './infrastructure/persistence/typeorm-category.repository';
 import { TypeOrmModifierRepository } from './infrastructure/persistence/typeorm-modifier.repository';
 import { TypeOrmProductRepository } from './infrastructure/persistence/typeorm-product.repository';
-import { LocalDiskFileStorage } from './infrastructure/storage/local-disk-file-storage';
+import { GcpCloudStorage } from './infrastructure/storage/gcp-cloud-storage';
 import { CategoriesController } from './presentation/categories.controller';
 import { ModifiersController } from './presentation/modifiers.controller';
 import { ProductsController } from './presentation/products.controller';
@@ -41,7 +41,7 @@ import { ProductsController } from './presentation/products.controller';
     { provide: CATEGORY_REPOSITORY, useClass: TypeOrmCategoryRepository },
     { provide: MODIFIER_REPOSITORY, useClass: TypeOrmModifierRepository },
     { provide: PRODUCT_REPOSITORY, useClass: TypeOrmProductRepository },
-    { provide: FILE_STORAGE, useClass: LocalDiskFileStorage },
+    { provide: FILE_STORAGE, useClass: GcpCloudStorage },
   ],
   exports: [CATEGORY_REPOSITORY, MODIFIER_REPOSITORY, PRODUCT_REPOSITORY],
 })

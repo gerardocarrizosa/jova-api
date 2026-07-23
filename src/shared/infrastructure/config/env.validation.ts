@@ -56,6 +56,10 @@ export class EnvironmentVariables {
 
   @IsString()
   @IsNotEmpty()
+  GCS_BUCKET_NAME: string;
+
+  @IsString()
+  @IsNotEmpty()
   UPLOADS_DIR: string = './uploads';
 
   @IsString()

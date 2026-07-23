@@ -7,12 +7,12 @@ import { ConfigService } from '@nestjs/config';
 
 import {
   FileStorage,
-  StoredFile,
+  UploadUrlResult,
 } from '../../application/ports/file-storage.port';
 
 /**
- * Almacenamiento en disco local. La ruta persistida es relativa (folder/uuid.ext)
- * para que migrar a R2/S3 solo requiera otra implementación de FileStorage.
+ * Almacenamiento en disco local (legacy). No se usa en producción;
+ * se conserva para desarrollo local sin credenciales de GCP.
  */
 @Injectable()
 export class LocalDiskFileStorage implements FileStorage {
@@ -23,29 +23,40 @@ export class LocalDiskFileStorage implements FileStorage {
     this.baseDir = resolve(config.getOrThrow<string>('UPLOADS_DIR'));
   }
 
-  async save(
-    buffer: Buffer,
+  async initiateUpload(
     originalName: string,
     folder: string,
-  ): Promise<StoredFile> {
+    _contentType: string,
+  ): Promise<UploadUrlResult> {
     const extension = extname(originalName).toLowerCase() || '.bin';
-    const relativePath = join(folder, `${randomUUID()}${extension}`);
+    const relativePath = join(folder, `${randomUUID()}${extension}`)
+      .split('\\')
+      .join('/');
     const absolutePath = join(this.baseDir, relativePath);
 
     await mkdir(join(this.baseDir, folder), { recursive: true });
-    await writeFile(absolutePath, buffer);
 
-    return { path: relativePath.split('\\').join('/') };
+    // Para compatibilidad con la interfaz, escribimos un archivo vacío
+    // que el cliente local simplemente sobreescribiría vía PUT al /uploads/...
+    await writeFile(absolutePath, Buffer.alloc(0));
+
+    return {
+      path: relativePath,
+      uploadUrl: `/uploads/${relativePath}`,
+    };
   }
 
   async delete(path: string): Promise<void> {
     try {
       await unlink(join(this.baseDir, path));
     } catch (error) {
-      // Borrar un archivo inexistente no debe romper la operación de negocio.
       this.logger.warn(
         `Failed to delete file "${path}": ${(error as Error).message}`,
       );
     }
+  }
+
+  resolveUrl(path: string): string {
+    return `/uploads/${path}`;
   }
 }
