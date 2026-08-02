@@ -90,6 +90,7 @@ export function toModifierView(modifier: Modifier): ModifierView {
 export function toProductView(
   product: Product,
   assignedModifiers: Modifier[] = [],
+  resolveImageUrl?: (path: string) => string,
 ): ProductView {
   const assignmentOrder = new Map(
     product.assignedModifiers.map((a) => [a.modifierId, a.sortOrder]),
@@ -108,7 +109,7 @@ export function toProductView(
     price: product.price.toDecimal(),
     images: product.images.map((image) => ({
       id: image.id,
-      url: `/uploads/${image.path}`,
+      url: resolveImageUrl ? resolveImageUrl(image.path) : image.path,
       sortOrder: image.sortOrder,
     })),
     modifiers: sortedModifiers.map((modifier) => ({

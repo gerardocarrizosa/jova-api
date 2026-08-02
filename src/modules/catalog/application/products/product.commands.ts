@@ -23,10 +23,15 @@ export interface SearchProductsCommand {
   limit: number;
 }
 
-export interface AddProductImageCommand {
+export interface RequestImageUploadCommand {
   productId: string;
-  buffer: Buffer;
   originalName: string;
+  contentType: string;
+}
+
+export interface ConfirmImageUploadCommand {
+  productId: string;
+  path: string;
 }
 
 export interface UpdateProductModifiersCommand {

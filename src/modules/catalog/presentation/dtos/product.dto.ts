@@ -4,10 +4,12 @@ import {
   IsArray,
   IsBoolean,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
   Length,
+  Matches,
   Max,
   Min,
 } from 'class-validator';
@@ -93,6 +95,26 @@ export class SetProductStatusDto {
   @ApiProperty({ example: true })
   @IsBoolean()
   active: boolean;
+}
+
+export class RequestImageUploadDto {
+  @ApiProperty({ example: 'foto.png' })
+  @IsString()
+  @IsNotEmpty()
+  originalName: string;
+
+  @ApiProperty({ example: 'image/png' })
+  @IsString()
+  @IsNotEmpty()
+  @Matches(/^image\/(png|jpe?g|webp|gif)$/)
+  contentType: string;
+}
+
+export class ConfirmImageUploadDto {
+  @ApiProperty({ example: 'products/uuid.png' })
+  @IsString()
+  @IsNotEmpty()
+  path: string;
 }
 
 export class SearchProductsQueryDto {

@@ -1,6 +1,3 @@
-import { mkdirSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
@@ -29,11 +26,6 @@ async function bootstrap(): Promise<void> {
   );
   app.useGlobalFilters(new GlobalExceptionFilter());
   app.useGlobalInterceptors(new LoggingInterceptor());
-
-  // Imágenes de productos servidas como estáticos (adapter local; migrable a R2/S3)
-  const uploadsDir = resolve(config.get('UPLOADS_DIR', { infer: true }));
-  mkdirSync(uploadsDir, { recursive: true });
-  app.useStaticAssets(uploadsDir, { prefix: '/uploads/' });
 
   setupSwagger(app);
 

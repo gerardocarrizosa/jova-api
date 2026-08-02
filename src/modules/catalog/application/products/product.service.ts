@@ -16,8 +16,9 @@ import type { FileStorage } from '../ports/file-storage.port';
 import { FILE_STORAGE } from '../ports/file-storage.port';
 import { ProductView, toProductView } from '../views';
 import {
-  AddProductImageCommand,
+  ConfirmImageUploadCommand,
   CreateProductCommand,
+  RequestImageUploadCommand,
   SearchProductsCommand,
   UpdateProductCommand,
   UpdateProductModifiersCommand,
@@ -55,7 +56,9 @@ export class ProductService {
         const assigned = product.assignedModifiers
           .map((assignment) => modifierById.get(assignment.modifierId))
           .filter((m): m is Modifier => m !== undefined);
-        return toProductView(product, assigned);
+        return toProductView(product, assigned, (path) =>
+          this.files.resolveUrl(path),
+        );
       }),
     };
   }
@@ -63,7 +66,9 @@ export class ProductService {
   async getById(id: string): Promise<ProductView> {
     const product = await this.load(id);
     const assigned = await this.loadAssignedModifiers(product);
-    return toProductView(product, assigned);
+    return toProductView(product, assigned, (path) =>
+      this.files.resolveUrl(path),
+    );
   }
 
   async create(command: CreateProductCommand): Promise<ProductView> {
@@ -78,7 +83,9 @@ export class ProductService {
     });
     await this.products.save(product);
     const assigned = await this.loadAssignedModifiers(product);
-    return toProductView(product, assigned);
+    return toProductView(product, assigned, (path) =>
+      this.files.resolveUrl(path),
+    );
   }
 
   async update(command: UpdateProductCommand): Promise<ProductView> {
@@ -94,7 +101,9 @@ export class ProductService {
     });
     await this.products.save(product);
     const assigned = await this.loadAssignedModifiers(product);
-    return toProductView(product, assigned);
+    return toProductView(product, assigned, (path) =>
+      this.files.resolveUrl(path),
+    );
   }
 
   async setActive(id: string, active: boolean): Promise<ProductView> {
@@ -102,7 +111,9 @@ export class ProductService {
     product.setActive(active);
     await this.products.save(product);
     const assigned = await this.loadAssignedModifiers(product);
-    return toProductView(product, assigned);
+    return toProductView(product, assigned, (path) =>
+      this.files.resolveUrl(path),
+    );
   }
 
   async remove(id: string): Promise<void> {
@@ -118,20 +129,32 @@ export class ProductService {
     product.assignModifiers(command.modifierIds);
     await this.products.save(product);
     const assigned = await this.loadAssignedModifiers(product);
-    return toProductView(product, assigned);
+    return toProductView(product, assigned, (path) =>
+      this.files.resolveUrl(path),
+    );
   }
 
-  async addImage(command: AddProductImageCommand): Promise<ProductView> {
-    const product = await this.load(command.productId);
-    const stored = await this.files.save(
-      command.buffer,
+  async requestImageUpload(
+    command: RequestImageUploadCommand,
+  ): Promise<{ path: string; uploadUrl: string }> {
+    await this.load(command.productId);
+    return this.files.initiateUpload(
       command.originalName,
       PRODUCT_IMAGE_FOLDER,
+      command.contentType,
     );
-    product.addImage(stored.path);
+  }
+
+  async confirmImageUpload(
+    command: ConfirmImageUploadCommand,
+  ): Promise<ProductView> {
+    const product = await this.load(command.productId);
+    product.addImage(command.path);
     await this.products.save(product);
     const assigned = await this.loadAssignedModifiers(product);
-    return toProductView(product, assigned);
+    return toProductView(product, assigned, (path) =>
+      this.files.resolveUrl(path),
+    );
   }
 
   async removeImage(productId: string, imageId: string): Promise<ProductView> {
